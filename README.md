@@ -1,0 +1,148 @@
+# KYC Verify
+
+A five-step identity verification flow (KYC) built for the Woovi frontend challenge
+["KYC Verification System"](https://github.com/woovibr/jobs/blob/main/challenges/kyc-verification-system.md):
+personal information, address with proof, identity document, live selfie, and review and submit.
+Everything runs in the browser; the backend calls are simulated.
+
+## Running it
+
+Requirements: Node.js 22 or newer, npm 10 or newer.
+
+```bash
+npm install
+npm run dev                       # http://localhost:3000
+npx playwright install chromium webkit   # once, for the E2E suite
+```
+
+| Script | What it does |
+|--------|--------------|
+| `npm run dev` | Development server |
+| `npm run build` / `npm start` | Production build and server |
+| `npm run lint` | ESLint, including the folder import rules |
+| `npm run typecheck` | `tsc --noEmit` with TypeScript 7 |
+| `npm test` | Unit and component tests (Vitest) |
+| `npm run test:coverage` | Same, failing under 80% coverage |
+| `npm run test:e2e` | Playwright: desktop Chromium (fake camera) and mobile WebKit at 390 px |
+
+### Test data
+
+| Purpose | Value |
+|---------|-------|
+| Valid CPF | `529.982.247-25` |
+| Email already registered | `taken@example.com`, anything `@registered.example` |
+| Email check fails | anything `@error.example` |
+| Submission fails | full name starting with `Fail` (for example `Fail Silva`) |
+| Valid Brazilian phone / CEP | `11 91234-5678` / `01310-100` |
+
+## How it was built
+
+**Spec first.** The project uses [GitHub Spec Kit](https://github.com/github/spec-kit). Behavior is
+defined in [`specs/001-kyc-verification-flow/`](specs/001-kyc-verification-flow/) before any code:
+
+- [spec.md](specs/001-kyc-verification-flow/spec.md): user stories, functional requirements (FR-001 to FR-087), success criteria
+- [plan.md](specs/001-kyc-verification-flow/plan.md) and [research.md](specs/001-kyc-verification-flow/research.md): stack and the reasons behind each choice
+- [data-model.md](specs/001-kyc-verification-flow/data-model.md): validation rules per field and the flow state machine
+- [contracts/](specs/001-kyc-verification-flow/contracts/): component API, simulated services, draft storage format
+- [design-system.md](specs/001-kyc-verification-flow/design-system.md): theme tokens, typography, spacing, light and dark palettes
+- [tasks.md](specs/001-kyc-verification-flow/tasks.md): the ordered task list, test task before each implementation task
+- [checklists/validation.md](specs/001-kyc-verification-flow/checklists/validation.md): gate results and evidence for every quickstart scenario
+
+The project constitution is [`.specify/memory/constitution.md`](.specify/memory/constitution.md).
+
+**Test first.** Every behavior started as a failing test (red, green, refactor). Tests query the
+DOM by role and accessible name, the way a user or screen reader finds things. Where a test was
+written after its code, it was proven against a mutation (the code broken on purpose) so it can fail.
+
+**Design.** The design system and the screens were designed first as artifacts, then turned into
+tokens in `src/app/globals.css`:
+
+- Design system: https://claude.ai/artifact/43vqPmQV9naRjMv1rupaoh
+- Flow screens: https://claude.ai/artifact/5KeXLyXi6BRSJRoxY8JEYN
+
+(Both links are private until the owner shares them.)
+
+### Structure
+
+```
+src/app                    routes only
+src/components/kyc         the flow: provider, reducer, shell, review, success, draft banner
+src/components/kyc/steps   one file per step; a step never imports another step
+src/components/kyc/fields  fields shared by steps (country, phone)
+src/components/layout      header, theme toggle, language switcher, skip link
+src/components/ui          shadcn/ui primitives and generic components (no KYC knowledge)
+src/hooks                  generic hooks (camera, file upload, debounce, email check)
+src/services               simulated backend calls
+src/lib                    pure functions: validation schemas, formatting, draft storage
+src/i18n                   typed dictionaries (English, Brazilian Portuguese)
+e2e                        Playwright specs
+```
+
+Which folder may import which is enforced by `eslint-plugin-boundaries` (the matrix is in
+[AGENTS.md](AGENTS.md)). A Claude Code hook (`.claude/hooks/lint-boundaries.sh`) runs that lint on
+every edited file, so a wrong import is caught while the code is written.
+
+### Main decisions
+
+- **One reducer for the whole flow** (`flow-reducer.ts`) behind a context. Each step owns its form
+  (React Hook Form + Zod) and hands validated values to the reducer on Continue. Typed but unsaved
+  text is kept separately (`pending`) so Back and the draft never lose what was typed.
+- **Validation messages are i18n keys** produced by the Zod schemas, so switching language
+  translates errors already on screen.
+- **Files never leave memory.** The draft in `localStorage` holds text only; the submission
+  payload holds file name, size and type. File types are checked by their first bytes, not by
+  extension.
+- **Accessibility:** focus moves to the new step heading and the step change is announced; errors
+  are summarized at the top of the step and linked to each field; every target is at least 44 px;
+  animations respect reduced motion.
+- **Latest versions:** Next.js 16.4 (App Router, Cache Components), React 19.3, TypeScript 7.
+  typescript-eslint does not support TypeScript 7 yet, so TypeScript 6 is installed side by side
+  for the linter only (research R2), and ESLint stays on 9 for the same reason.
+
+### Libraries
+
+| Library | Why |
+|---------|-----|
+| shadcn/ui + Radix UI | Accessible primitives (dialog, select, radio, checkbox) we own and restyle with tokens |
+| Tailwind CSS 4 | Tokens as CSS variables, dark mode by class |
+| React Hook Form + Zod 4 | Uncontrolled forms with one schema per step as the single source of rules |
+| libphonenumber-js | Phone validation and as-you-type formatting for every country |
+| next-themes | System, light and dark theme without a flash on load |
+| lucide-react | Icons |
+| Vitest + Testing Library | Unit and component tests |
+| Playwright + axe-core | End-to-end tests with an accessibility scan on every step |
+
+## Results
+
+| Gate | Result |
+|------|--------|
+| Lint, typecheck | clean |
+| Unit and component tests | 238 passing, 95.8% statement coverage |
+| E2E (Chromium desktop, WebKit mobile) | 26 passing, axe clean on every step, no console errors ([details](specs/001-kyc-verification-flow/checklists/validation.md)) |
+| Lighthouse (production build) | Accessibility 100, Best Practices 100, SEO 100 (mobile and desktop) |
+
+## Challenges
+
+- **TypeScript 7 and the lint toolchain.** Solved with the side-by-side install described above.
+- **Focus on step change.** Each step is its own component, so a heading that focuses itself on
+  "step changed" never sees the change. Focus and the announcement moved to the flow, which stays
+  mounted; a flow-level test caught this.
+- **Prerendering with Cache Components.** The date-of-birth `max` attribute used `new Date()` during
+  render, which Next.js 16 refuses to bake into static HTML. It is now set after hydration; the
+  18+ rule itself is enforced by the schema on submit.
+- **Things the axe scan found:** the primary button's hover color dropped below 4.5:1 contrast, and
+  the upload dropzone was exposed twice to screen readers with a name that did not contain its
+  visible text. Both fixed, with tests.
+
+## What I would do next
+
+- A real backend contract (upload URLs, verification status polling) behind the same service
+  interfaces.
+- Face detection in the selfie step (for example with the Shape Detection API where available)
+  to check framing before capture.
+- Visual regression snapshots of each step in both themes.
+- Image compression before upload for large phone photos.
+
+## Time spent
+
+_To be filled in by the author._

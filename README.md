@@ -159,4 +159,13 @@ every edited file, so a wrong import is caught while the code is written.
 
 ## Time spent
 
-_To be filled in by the author._
+About 3.5 hours over two sittings, measured from the session logs:
+
+- Evening (about 2 hours): constitution, spec, plan and tasks with Spec Kit, design system and
+  screen design, project setup, and the five steps built test-first.
+- Next morning (about 1.5 hours): GitHub repository and Vercel deploy, installable app with
+  offline support, Storybook, the phone action bar fixes from code review, and unit coverage
+  raised to 100%.
+
+The implementation was done with an AI coding assistant (Claude Code) driving the Spec Kit
+workflow, with each step reviewed and validated by me.

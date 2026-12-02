@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { initialFlowState, type FlowState } from "@/components/kyc/flow-reducer";
 import * as service from "@/services/verification";
@@ -74,5 +74,58 @@ describe("ReviewStep", () => {
     expect(flowSpy.state.status).toBe("failed");
     expect(flowSpy.state.data.personal?.fullName).toBe("Fail Test");
     expect(screen.getByRole("button", { name: "Try again" })).toBeEnabled();
+  });
+
+  it("renders nothing while a step is still missing", () => {
+    renderInFlow(<ReviewStep />, { ...initialFlowState, currentStep: 4, completedSteps: [0], data: { personal: personalFixture } });
+    expect(screen.queryByRole("heading", { name: "Review and submit" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Submit verification" })).toBeNull();
+  });
+
+  it("shows foreign postal codes as typed, a missing back side and an uploaded selfie", () => {
+    const state = reviewState();
+    renderInFlow(<ReviewStep />, {
+      ...state,
+      data: {
+        personal: { ...personalFixture, country: "GB" },
+        address: { ...addressFixture(), postalCode: "SW1A 1AA" },
+        identity: { ...identityFixture(), documentBack: null },
+        selfie: { ...selfieFixture(), source: "upload" },
+      },
+    });
+    expect(screen.getByText("SW1A 1AA")).toBeInTheDocument();
+    expect(screen.getByText("Not required")).toBeInTheDocument();
+    expect(screen.getByText("Uploaded photo")).toBeInTheDocument();
+  });
+
+  it("ignores another submit while one is in progress", async () => {
+    const spy = vi.spyOn(service, "submitVerification");
+    const { user } = renderInFlow(<ReviewStep />, reviewState());
+    await user.click(screen.getByRole("checkbox", { name: /I have read and accept/ }));
+    await user.click(screen.getByRole("button", { name: "Submit verification" }));
+    await screen.findByRole("button", { name: "Submitting…" });
+    fireEvent.submit(document.getElementById("review-form")!);
+    await waitFor(() => expect(flowSpy.state.status).toBe("submitted"), { timeout: 3000 });
+    expect(spy).toHaveBeenCalledTimes(1);
+  });
+
+  it("reports a failure when the request errors", async () => {
+    vi.spyOn(service, "submitVerification").mockRejectedValue(new DOMException("offline", "NetworkError"));
+    const { user } = renderInFlow(<ReviewStep />, reviewState());
+    await user.click(screen.getByRole("checkbox", { name: /I have read and accept/ }));
+    await user.click(screen.getByRole("button", { name: "Submit verification" }));
+    expect(await screen.findByText(/couldn't submit your verification/)).toBeInTheDocument();
+    expect(flowSpy.state.status).toBe("failed");
+  });
+
+  it("does not report a failure when the request is aborted", async () => {
+    const spy = vi.spyOn(service, "submitVerification").mockRejectedValue(new DOMException("aborted", "AbortError"));
+    const { user } = renderInFlow(<ReviewStep />, reviewState());
+    await user.click(screen.getByRole("checkbox", { name: /I have read and accept/ }));
+    await user.click(screen.getByRole("button", { name: "Submit verification" }));
+    await waitFor(() => expect(spy).toHaveBeenCalled());
+    await act(async () => {});
+    expect(screen.queryByText(/couldn't submit your verification/)).toBeNull();
+    expect(flowSpy.state.status).not.toBe("failed");
   });
 });

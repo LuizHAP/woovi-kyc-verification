@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { submitVerification, type VerificationPayload } from "./verification";
+import { addressFixture, identityFixture, personalFixture, selfieFixture } from "@/test/fixtures";
+import { submitVerification, toVerificationPayload, type VerificationPayload } from "./verification";
 
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
@@ -52,5 +53,21 @@ describe("submitVerification", () => {
     const promise = submitVerification(payload, { signal: controller.signal });
     controller.abort();
     await expect(promise).rejects.toMatchObject({ name: "AbortError" });
+  });
+});
+
+describe("toVerificationPayload", () => {
+  const data = { personal: personalFixture, address: addressFixture(), identity: identityFixture(), selfie: selfieFixture() };
+
+  it("sends file metadata instead of the files", () => {
+    const result = toVerificationPayload(data);
+    expect(result.identity.documentFront).toEqual({ name: "front.png", size: 1024, kind: "png" });
+    expect(result.identity.documentBack).toEqual({ name: "back.png", size: 1024, kind: "png" });
+    expect(result.selfie).toEqual({ name: "selfie.jpg", size: 1024, kind: "jpeg", source: "camera" });
+  });
+
+  it("sends a null back side for a document without one", () => {
+    const identity = { ...identityFixture(), documentType: "passport" as const, documentBack: null };
+    expect(toVerificationPayload({ ...data, identity }).identity.documentBack).toBeNull();
   });
 });

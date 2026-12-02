@@ -1,5 +1,8 @@
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { KycFlowProvider } from "@/components/kyc/kyc-flow-provider";
+import { I18nProvider } from "@/i18n/i18n-provider";
 import { latestAdultBirthDate } from "@/lib/validation/age";
 import { flowSpy, renderInFlow } from "@/test/render-flow";
 import { PersonalInfoStep } from "./personal-info-step";
@@ -96,5 +99,26 @@ describe("PersonalInfoStep", () => {
     const { user } = renderInFlow(<PersonalInfoStep />);
     await user.type(screen.getByRole("textbox", { name: "Full name" }), "Maria");
     await waitFor(() => expect(flowSpy.state.pending.personal?.fullName).toBe("Maria"));
+  });
+
+  it("says when the email cannot be checked", async () => {
+    const { user } = renderInFlow(<PersonalInfoStep />);
+    await user.type(screen.getByRole("textbox", { name: "Email" }), "maria@error.example");
+    expect(await screen.findByText("We couldn't check this email right now. You can still continue.", {}, { timeout: 2000 })).toBeInTheDocument();
+  });
+
+  it("leaves the date-dependent birth date limit out of the server markup", () => {
+    const container = document.createElement("div");
+    container.innerHTML = renderToString(
+      <I18nProvider>
+        <KycFlowProvider>
+          <PersonalInfoStep />
+        </KycFlowProvider>
+      </I18nProvider>,
+    );
+    expect(within(container).getByLabelText(/^Date of birth/)).not.toHaveAttribute("max");
+
+    renderInFlow(<PersonalInfoStep />);
+    expect(screen.getByLabelText(/^Date of birth/)).toHaveAttribute("max", latestAdultBirthDate());
   });
 });

@@ -11,6 +11,10 @@ describe("formatPhoneInput", () => {
     expect(formatPhoneInput("US", "2015550123")).toBe("(201) 555-0123");
   });
 
+  it("keeps only the digits for an unsupported country", () => {
+    expect(formatPhoneInput("ZZ", "(12) 3456-7890")).toBe("1234567890");
+  });
+
   it("returns an empty string for empty input", () => {
     expect(formatPhoneInput("BR", "")).toBe("");
   });

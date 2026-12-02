@@ -63,13 +63,6 @@ function withStep(steps: StepIndex[], step: StepIndex): StepIndex[] {
   return steps.includes(step) ? steps : [...steps, step].sort((a, b) => a - b);
 }
 
-function firstIncomplete(completed: StepIndex[]): StepIndex {
-  for (let step = 0; step < LAST_STEP; step += 1) {
-    if (!completed.includes(step as StepIndex)) return step as StepIndex;
-  }
-  return LAST_STEP;
-}
-
 export function canGoTo(state: Pick<FlowState, "currentStep" | "completedSteps">, step: StepIndex): boolean {
   if (step <= state.currentStep) return true;
   for (let previous = 0; previous < step; previous += 1) {
@@ -79,9 +72,10 @@ export function canGoTo(state: Pick<FlowState, "currentStep" | "completedSteps">
 }
 
 function restoreDraft(state: FlowState, draft: DraftSnapshot): FlowState {
-  const personal = personalInfoSchema.safeParse(draft.data.personal ?? {});
+  const personal = personalInfoSchema.safeParse(draft.data.personal);
   const personalDone = draft.completedSteps.includes(0) && personal.success;
   const completedSteps: StepIndex[] = personalDone ? [0] : [];
+  const firstIncomplete: StepIndex = personalDone ? 1 : 0;
   const pending: PendingData = {};
   if (!personalDone && draft.data.personal) pending.personal = draft.data.personal;
   if (draft.data.address) pending.address = draft.data.address;
@@ -92,7 +86,7 @@ function restoreDraft(state: FlowState, draft: DraftSnapshot): FlowState {
     data: personalDone ? { personal: personal.data } : {},
     pending,
     completedSteps,
-    currentStep: Math.min(requested, firstIncomplete(completedSteps)) as StepIndex,
+    currentStep: Math.min(requested, firstIncomplete) as StepIndex,
     draftRestored: true,
     revision: state.revision + 1,
   };

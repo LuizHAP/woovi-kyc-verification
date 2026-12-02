@@ -161,6 +161,12 @@
   html {
     color-scheme: light;
   }
+  /* Keeps fields that receive focus above the action bar pinned to the bottom on phones (WCAG 2.4.11). */
+  @media (width < 48rem) {
+    html {
+      scroll-padding-bottom: 6rem;
+    }
+  }
   html.dark {
     color-scheme: dark;
   }

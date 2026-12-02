@@ -51,6 +51,34 @@ describe("use-file-upload", () => {
     await waitFor(() => expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ name: "drop.jpg" })));
   });
 
+  it("stays in the dragging state until the pointer leaves every nested element", () => {
+    const { result } = renderHook(() => useFileUpload({ onChange: vi.fn() }));
+    act(() => result.current.dropzoneProps.onDragEnter(dragEvent()));
+    act(() => result.current.dropzoneProps.onDragEnter(dragEvent()));
+    act(() => result.current.dropzoneProps.onDragLeave(dragEvent()));
+    expect(result.current.isDragging).toBe(true);
+    act(() => result.current.dropzoneProps.onDragLeave(dragEvent()));
+    expect(result.current.isDragging).toBe(false);
+  });
+
+  it("opens the file picker of the attached input", () => {
+    const { result } = renderHook(() => useFileUpload({ onChange: vi.fn() }));
+    expect(() => result.current.open()).not.toThrow();
+    const input = document.createElement("input");
+    const click = vi.spyOn(input, "click");
+    result.current.inputRef.current = input;
+    result.current.open();
+    expect(click).toHaveBeenCalledTimes(1);
+  });
+
+  it("ignores a missing file list", async () => {
+    const onChange = vi.fn();
+    const { result } = renderHook(() => useFileUpload({ onChange }));
+    await act(() => result.current.handleFiles(null));
+    expect(onChange).not.toHaveBeenCalled();
+    expect(result.current.error).toBeNull();
+  });
+
   it("ignores an empty selection", async () => {
     const onChange = vi.fn();
     const { result } = renderHook(() => useFileUpload({ onChange }));

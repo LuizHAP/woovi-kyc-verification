@@ -1,8 +1,11 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, render, renderHook, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { renderToString } from "react-dom/server";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { I18nProvider } from "./i18n-provider";
 import { useTranslation } from "./use-translation";
+
+afterEach(() => vi.restoreAllMocks());
 
 function Probe() {
   const { t, locale, setLocale } = useTranslation();
@@ -43,6 +46,17 @@ describe("i18n", () => {
     window.localStorage.setItem("kyc-locale", "fr");
     render(<I18nProvider><Probe /></I18nProvider>);
     expect(screen.getByText("Verify your identity")).toBeInTheDocument();
+  });
+
+  it("renders English on the server even with a saved locale", () => {
+    window.localStorage.setItem("kyc-locale", "pt-BR");
+    const html = renderToString(<I18nProvider><Probe /></I18nProvider>);
+    expect(html).toContain("Verify your identity");
+  });
+
+  it("throws when used outside the provider", () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(() => renderHook(() => useTranslation())).toThrow("useTranslation must be used inside <I18nProvider>");
   });
 
   it("follows a locale change made in another tab", () => {

@@ -66,6 +66,46 @@ describe("use-email-availability", () => {
     expect(signals[1]?.aborted).toBe(false);
   });
 
+  it("waitForResult returns idle for an email that cannot be checked", async () => {
+    const spy = vi.spyOn(service, "checkEmailAvailability");
+    const { result } = renderHook(() => useEmailAvailability("maria@"));
+    await expect(result.current.waitForResult()).resolves.toBe("idle");
+    expect(spy).not.toHaveBeenCalled();
+  });
+
+  it("waitForResult reuses a settled result while another email is being checked", async () => {
+    const spy = vi.spyOn(service, "checkEmailAvailability");
+    const { result, rerender } = renderHook(({ email }) => useEmailAvailability(email), { initialProps: { email: "taken@example.com" } });
+    await flush(900);
+    rerender({ email: "maria@example.com" });
+    await flush(500);
+    expect(spy).toHaveBeenCalledTimes(2);
+    rerender({ email: "taken@example.com" });
+    await expect(result.current.waitForResult()).resolves.toBe("taken");
+    expect(spy).toHaveBeenCalledTimes(2);
+  });
+
+  it("waitForResult returns idle when its check is superseded by a newer email", async () => {
+    const check = service.checkEmailAvailability;
+    vi.spyOn(service, "checkEmailAvailability").mockImplementation((email, options) => check(email, { ...options, delayMs: 1000 }));
+    const { result, rerender } = renderHook(({ email }) => useEmailAvailability(email), { initialProps: { email: "taken@example.com" } });
+    let resolved: string | undefined;
+    act(() => {
+      void result.current.waitForResult().then((status) => {
+        resolved = status;
+      });
+    });
+    rerender({ email: "maria@example.com" });
+    await flush(500);
+    expect(resolved).toBe("idle");
+    rerender({ email: "taken@example.com" });
+    expect(result.current.status).toBe("idle");
+    await flush(500);
+    expect(result.current.status).toBe("checking");
+    await flush(1000);
+    expect(result.current.status).toBe("taken");
+  });
+
   it("waitForResult resolves with the final status", async () => {
     const { result } = renderHook(() => useEmailAvailability("taken@example.com"));
     let resolved: string | undefined;

@@ -55,17 +55,9 @@ export function toDraft({ currentStep, completedSteps, data, pending }: DraftSou
   return { version: DRAFT_VERSION, updatedAt: now.toISOString(), currentStep, completedSteps: [...completedSteps], data: text };
 }
 
-function storage(): Storage | null {
-  try {
-    return window.localStorage;
-  } catch {
-    return null;
-  }
-}
-
 export function clearDraft() {
   try {
-    storage()?.removeItem(DRAFT_KEY);
+    window.localStorage.removeItem(DRAFT_KEY);
   } catch {
     // Storage can be blocked; the flow keeps working in memory.
   }
@@ -74,7 +66,7 @@ export function clearDraft() {
 export function readDraft(): DraftRecord | null {
   let raw: string | null = null;
   try {
-    raw = storage()?.getItem(DRAFT_KEY) ?? null;
+    raw = window.localStorage.getItem(DRAFT_KEY);
   } catch {
     return null;
   }
@@ -95,7 +87,7 @@ export function writeDraft(draft: DraftRecord | null) {
     return;
   }
   try {
-    storage()?.setItem(DRAFT_KEY, JSON.stringify(draft));
+    window.localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
   } catch {
     // Quota or privacy mode; the flow keeps working in memory.
   }

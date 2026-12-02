@@ -48,9 +48,8 @@ export function SelfieStep() {
     if (file) setCaptured(file);
   }
 
-  function usePhoto() {
-    if (!captured) return;
-    setValue("selfie", toAttached(captured), { shouldValidate: true });
+  function acceptPhoto(photo: File) {
+    setValue("selfie", toAttached(photo), { shouldValidate: true });
     setValue("source", "camera");
     setCaptured(null);
     camera.stop();
@@ -87,7 +86,7 @@ export function SelfieStep() {
           ) : captured ? (
             <div className="flex flex-col gap-3">
               <ObjectUrlImage file={captured} alt={t("selfie.previewAlt")} className="aspect-[9/10] w-full rounded-xl object-cover" />
-              <Button type="button" onClick={usePhoto}>
+              <Button type="button" onClick={() => acceptPhoto(captured)}>
                 {t("selfie.usePhoto")}
               </Button>
               <Button type="button" variant="secondary" onClick={() => setCaptured(null)}>
@@ -131,7 +130,6 @@ export function SelfieStep() {
                 value={null}
                 error={error}
                 onChange={(file) => {
-                  if (!file) return;
                   setValue("selfie", file, { shouldValidate: true });
                   setValue("source", "upload");
                 }}

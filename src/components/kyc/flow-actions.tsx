@@ -13,7 +13,7 @@ export function FlowActions() {
   const disabled = state.status === "submitting";
 
   return (
-    <div className="flex flex-wrap items-center gap-1 max-md:justify-center">
+    <div className="flex flex-wrap items-center gap-1 max-md:-mb-2 max-md:justify-center">
       {state.currentStep !== LAST_STEP && (
         <ConfirmDialog
           trigger={

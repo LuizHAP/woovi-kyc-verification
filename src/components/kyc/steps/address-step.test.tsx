@@ -55,4 +55,10 @@ describe("AddressStep", () => {
     await user.click(await screen.findByRole("option", { name: "SP" }));
     expect(screen.getByRole("combobox", { name: "State / province" })).toHaveTextContent("SP");
   });
+
+  it("uses free text when the country is not known yet", () => {
+    renderInFlow(<AddressStep />, { ...initialFlowState, currentStep: 1 });
+    expect(screen.getByRole("textbox", { name: "State / province" })).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Postal code" })).toBeInTheDocument();
+  });
 });

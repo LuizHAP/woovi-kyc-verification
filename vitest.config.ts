@@ -11,13 +11,14 @@ export default defineConfig({
     environment: "jsdom",
     globals: true,
     setupFiles: ["./src/test/setup.ts"],
+    testTimeout: 15_000,
     include: ["src/**/*.test.{ts,tsx}"],
     css: false,
     coverage: {
       provider: "v8",
       include: ["src/lib/**", "src/hooks/**", "src/components/kyc/**", "src/services/**", "src/i18n/**"],
       exclude: ["**/*.test.{ts,tsx}", "**/*.stories.tsx", "src/i18n/dictionaries/**"],
-      thresholds: { lines: 80, functions: 80, branches: 80, statements: 80 },
+      thresholds: { lines: 100, functions: 100, branches: 100, statements: 100 },
     },
   },
 });

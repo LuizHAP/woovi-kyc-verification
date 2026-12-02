@@ -1,5 +1,5 @@
-import { screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { act, fireEvent, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { addressFixture, identityFixture, personalFixture, selfieFixture } from "@/test/fixtures";
 import { toDraft, writeDraft } from "@/lib/draft";
 import { renderWithProviders } from "@/test/render";
@@ -15,6 +15,8 @@ const onReview: FlowState = {
   data: { personal: personalFixture, address: addressFixture(), identity: identityFixture(), selfie: selfieFixture() },
 };
 
+afterEach(() => vi.useRealTimers());
+
 describe("KycFlow", () => {
   it("starts on the personal information step", () => {
     renderWithProviders(<KycFlow />);
@@ -29,6 +31,16 @@ describe("KycFlow", () => {
     expect(heading).toHaveFocus();
     expect(screen.getByRole("status", { name: "" })).toHaveTextContent("Step 1 of 5: Personal information");
     expect(screen.getByRole("textbox", { name: "Full name" })).toHaveValue("Maria Silva");
+  });
+
+  it("clears the step announcement after a few seconds", () => {
+    vi.useFakeTimers();
+    renderWithProviders(<KycFlow initialState={onAddress} />);
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    const status = screen.getByRole("status", { name: "" });
+    expect(status).toHaveTextContent("Step 1 of 5: Personal information");
+    act(() => vi.advanceTimersByTime(4000));
+    expect(status).toBeEmptyDOMElement();
   });
 
   it("lets the user jump to a completed step from the stepper", async () => {

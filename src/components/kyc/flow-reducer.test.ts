@@ -50,6 +50,11 @@ describe("flowReducer", () => {
     expect(state.completedSteps).toEqual([0]);
   });
 
+  it("has nothing to clear on the review step", () => {
+    const review = withCompleted([0, 1, 2, 3], 4);
+    expect(flowReducer(review, { type: "CLEAR_STEP" })).toBe(review);
+  });
+
   it("resets to the initial state and remounts the forms", () => {
     const state = withCompleted([0, 1, 2, 3], 4);
     expect(flowReducer(state, { type: "RESET" })).toEqual({ ...initialFlowState, revision: state.revision + 1 });

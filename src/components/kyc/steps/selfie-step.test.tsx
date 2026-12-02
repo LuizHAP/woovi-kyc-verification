@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { act, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { initialFlowState, type FlowState } from "@/components/kyc/flow-reducer";
 import { mockCamera } from "@/test/camera";
@@ -77,5 +77,52 @@ describe("SelfieStep", () => {
     await screen.findByLabelText("Live camera preview");
     unmount();
     expect(track.stop).toHaveBeenCalled();
+  });
+
+  it("keeps the live preview when a frame cannot be captured", async () => {
+    mockCamera("granted");
+    const toBlob = vi.spyOn(HTMLCanvasElement.prototype, "toBlob").mockImplementation((callback: BlobCallback) => callback(null));
+    const { user } = renderInFlow(<SelfieStep />, state);
+    await user.click(screen.getByRole("button", { name: "Enable camera" }));
+    await user.click(await screen.findByRole("button", { name: "Capture" }));
+    await waitFor(() => expect(toBlob).toHaveBeenCalled());
+    await act(async () => {});
+    expect(screen.queryByRole("button", { name: "Use this photo" })).toBeNull();
+    expect(screen.getByLabelText("Live camera preview")).toBeInTheDocument();
+  });
+
+  it("turns the camera back on to retake a confirmed photo", async () => {
+    const { getUserMedia } = mockCamera("granted");
+    const { user } = renderInFlow(<SelfieStep />, state);
+    await user.click(screen.getByRole("button", { name: "Enable camera" }));
+    await user.click(await screen.findByRole("button", { name: "Capture" }));
+    await user.click(await screen.findByRole("button", { name: "Use this photo" }));
+    expect(screen.getByText("Selfie ready")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Retake" }));
+    expect(await screen.findByLabelText("Live camera preview")).toBeInTheDocument();
+    expect(screen.queryByText("Selfie ready")).toBeNull();
+    expect(getUserMedia).toHaveBeenCalledTimes(2);
+  });
+
+  it("goes back to the upload field to replace an uploaded photo", async () => {
+    const { getUserMedia } = mockCamera("granted");
+    const { user } = renderInFlow(<SelfieStep />, state);
+    await user.click(screen.getByRole("button", { name: "Upload a photo" }));
+    await user.upload(screen.getByLabelText(/^Selfie photo/, { selector: "input" }), makeFile("png", "me.png"));
+    expect(await screen.findByText("Selfie ready")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Retake" }));
+    expect(screen.queryByText("Selfie ready")).toBeNull();
+    expect(screen.getByLabelText(/^Selfie photo/, { selector: "input" })).toBeInTheDocument();
+    expect(getUserMedia).not.toHaveBeenCalled();
+  });
+
+  it("switches from the upload back to the camera", async () => {
+    mockCamera("granted");
+    const { user } = renderInFlow(<SelfieStep />, state);
+    await user.click(screen.getByRole("button", { name: "Upload a photo" }));
+    await user.click(screen.getByRole("button", { name: "Enable camera" }));
+    expect(await screen.findByLabelText("Live camera preview")).toBeInTheDocument();
   });
 });

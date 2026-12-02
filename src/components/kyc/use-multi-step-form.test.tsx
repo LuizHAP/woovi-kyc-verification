@@ -29,4 +29,11 @@ describe("useMultiStepForm", () => {
     expect(result.current.state.currentStep).toBe(0);
     expect(result.current.state.data).toEqual({});
   });
+
+  it("moves to the next step without saving the current one", () => {
+    const { result } = renderHook(() => useMultiStepForm(), { wrapper });
+    act(() => result.current.next());
+    expect(result.current.state.currentStep).toBe(1);
+    expect(result.current.state.completedSteps).toEqual([]);
+  });
 });

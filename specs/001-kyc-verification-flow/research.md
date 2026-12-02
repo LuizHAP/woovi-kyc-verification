@@ -159,7 +159,7 @@ All versions were resolved from the npm registry on 2026-12-01.
 ## R18. Testing strategy
 
 - **Decision**: Vitest 5 (jsdom) + RTL for rules, hooks and components, colocated; coverage V8
-  with 80% thresholds on `src/lib`, `src/hooks`, `src/components/kyc`; Playwright (Chromium +
+  with 100% thresholds (raised from 80% once the flow was complete) on `src/lib`, `src/hooks`, `src/components/kyc`; Playwright (Chromium +
   mobile WebKit project at 390 px) for the full flow, draft restore and axe checks, with a fake
   camera (`--use-fake-device-for-media-stream`) on Chromium.
 - **Rationale**: Principle I; the camera and real layout need a browser, the rules do not.

@@ -5,7 +5,9 @@ A five-step identity verification flow (KYC) built for the Woovi frontend challe
 personal information, address with proof, identity document, live selfie, and review and submit.
 Everything runs in the browser; the backend calls are simulated.
 
-**Live demo:** https://woovi-kyc-verification.vercel.app
+**Live demo:** https://woovi-kyc-verification.vercel.app (installable, works offline after the first visit)
+
+**Component docs (Storybook):** https://woovi-kyc-storybook.vercel.app
 
 ## Running it
 
@@ -24,8 +26,10 @@ npx playwright install chromium webkit   # once, for the E2E suite
 | `npm run lint` | ESLint, including the folder import rules |
 | `npm run typecheck` | `tsc --noEmit` with TypeScript 7 |
 | `npm test` | Unit and component tests (Vitest) |
-| `npm run test:coverage` | Same, failing under 80% coverage |
+| `npm run test:coverage` | Same, failing under 100% coverage |
 | `npm run test:e2e` | Playwright: desktop Chromium (fake camera) and mobile WebKit at 390 px |
+| `npm run storybook` | Storybook at http://localhost:6006 |
+| `npm run build-storybook` | Static Storybook in `storybook-static/` |
 
 ### Test data
 
@@ -56,13 +60,10 @@ The project constitution is [`.specify/memory/constitution.md`](.specify/memory/
 DOM by role and accessible name, the way a user or screen reader finds things. Where a test was
 written after its code, it was proven against a mutation (the code broken on purpose) so it can fail.
 
-**Design.** The design system and the screens were designed first as artifacts, then turned into
-tokens in `src/app/globals.css`:
-
-- Design system: https://claude.ai/artifact/43vqPmQV9naRjMv1rupaoh
-- Flow screens: https://claude.ai/artifact/5KeXLyXi6BRSJRoxY8JEYN
-
-(Both links are private until the owner shares them.)
+**Design.** The design system and the screens were designed before the code, then turned into
+tokens in `src/app/globals.css`. The theme guide (colors in light and dark, type scale, spacing,
+radius, shadows) is [design-system.md](specs/001-kyc-verification-flow/design-system.md), and
+every component can be browsed in [Storybook](https://woovi-kyc-storybook.vercel.app).
 
 ### Structure
 
@@ -94,6 +95,13 @@ every edited file, so a wrong import is caught while the code is written.
 - **Files never leave memory.** The draft in `localStorage` holds text only; the submission
   payload holds file name, size and type. File types are checked by their first bytes, not by
   extension.
+- **Installable and offline:** a web app manifest with app icons, and a small hand-written service
+  worker (`public/sw.js`, production builds only). Pages come from the network first with the
+  cached copy as fallback, so a new deploy shows up right away and the flow still opens offline.
+  Only same-origin GET requests are cached; typed data and files never are (research R19).
+- **Component docs:** every UI component and every step has colocated Storybook stories with a
+  props table, a theme and language switch in the toolbar and an accessibility panel. A Vitest
+  suite renders every story and runs axe on it, so a broken story fails `npm test` (research R20).
 - **Accessibility:** focus moves to the new step heading and the step change is announced; errors
   are summarized at the top of the step and linked to each field; every target is at least 44 px;
   animations respect reduced motion.
@@ -113,15 +121,16 @@ every edited file, so a wrong import is caught while the code is written.
 | lucide-react | Icons |
 | Vitest + Testing Library | Unit and component tests |
 | Playwright + axe-core | End-to-end tests with an accessibility scan on every step |
+| Storybook 11 (`nextjs-vite`) | Component documentation; the Vite framework shares plugins and aliases with Vitest |
 
 ## Results
 
 | Gate | Result |
 |------|--------|
-| Lint, typecheck | clean |
-| Unit and component tests | 238 passing, 95.8% statement coverage |
-| E2E (Chromium desktop, WebKit mobile) | 26 passing, axe clean on every step, no console errors ([details](specs/001-kyc-verification-flow/checklists/validation.md)) |
-| Lighthouse (production build) | Accessibility 100, Best Practices 100, SEO 100 (mobile and desktop) |
+| Lint, typecheck | no errors; one jsx-a11y warning, explained in the [validation checklist](specs/001-kyc-verification-flow/checklists/validation.md) |
+| Unit and component tests | 388 passing (including all 64 stories with axe), 100% statement, branch, function and line coverage, enforced |
+| E2E (Chromium desktop, WebKit mobile) | 31 passing, axe clean on every step, no console errors, offline reload works ([details](specs/001-kyc-verification-flow/checklists/validation.md)) |
+| Lighthouse (production URL) | Accessibility 100, Best Practices 100, SEO 100 (mobile and desktop) |
 
 ## Challenges
 
@@ -135,6 +144,9 @@ every edited file, so a wrong import is caught while the code is written.
 - **Things the axe scan found:** the primary button's hover color dropped below 4.5:1 contrast, and
   the upload dropzone was exposed twice to screen readers with a name that did not contain its
   visible text. Both fixed, with tests.
+- **Testing the service worker.** The worker is plain browser JavaScript outside the bundler, so
+  its tests load `public/sw.js` into a fake worker scope with an in-memory cache. Offline reload
+  is proven end to end in Chromium; the test fails if the page fallback is removed.
 
 ## What I would do next
 

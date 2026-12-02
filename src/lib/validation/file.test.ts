@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { MAX_FILE_SIZE_BYTES, detectFileKind, validateFile } from "./file";
 
 const PDF = [0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x37];
@@ -11,6 +11,19 @@ function fileOf(bytes: number[], name: string, type: string, padTo = bytes.lengt
   return new File([data], name, { type });
 }
 
+afterEach(() => vi.unstubAllGlobals());
+
+function failingReader(error: DOMException | null) {
+  return class {
+    error = error;
+    onload: (() => void) | null = null;
+    onerror: (() => void) | null = null;
+    readAsArrayBuffer() {
+      queueMicrotask(() => this.onerror?.());
+    }
+  };
+}
+
 describe("detectFileKind", () => {
   it.each([
     [PDF, "pdf"],
@@ -18,6 +31,17 @@ describe("detectFileKind", () => {
     [JPEG, "jpeg"],
   ] as const)("detects %#", async (bytes, kind) => {
     expect(await detectFileKind(fileOf([...bytes], "x", ""))).toBe(kind);
+  });
+
+  it("rejects with the reader's error when the file cannot be read", async () => {
+    const error = new DOMException("gone", "NotReadableError");
+    vi.stubGlobal("FileReader", failingReader(error));
+    await expect(detectFileKind(fileOf(PNG, "a.png", "image/png"))).rejects.toBe(error);
+  });
+
+  it("rejects with a generic error when the reader reports none", async () => {
+    vi.stubGlobal("FileReader", failingReader(null));
+    await expect(detectFileKind(fileOf(PNG, "a.png", "image/png"))).rejects.toMatchObject({ message: "FILE_READ_FAILED" });
   });
 
   it("rejects a text file renamed to .png", async () => {

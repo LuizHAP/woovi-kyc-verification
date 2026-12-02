@@ -18,7 +18,7 @@ Spec-driven (GitHub Spec Kit). The source of truth for behavior is `specs/001-ky
 
 Every behavior starts with a failing test, then the minimum code, then refactoring. Unit and
 component tests are colocated (`foo.ts` → `foo.test.ts`) and query the DOM by role and accessible
-name. End-to-end specs live in `e2e/`. Coverage gate: 80% on `src/lib`, `src/hooks`,
+name. End-to-end specs live in `e2e/`. Coverage gate: 100% (statements, branches, functions, lines) on `src/lib`, `src/hooks`,
 `src/components/kyc`, `src/services`, `src/i18n`.
 
 ## Folder layout and import direction

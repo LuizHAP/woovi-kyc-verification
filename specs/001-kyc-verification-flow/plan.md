@@ -54,7 +54,7 @@ to 1920 px; WCAG 2.2 AA; zero console errors or warnings; motion ≤ 250 ms and 
 
 | Principle | Gate | Status |
 |-----------|------|--------|
-| I. Test-First | `tasks.md` orders a failing test before each implementation task; coverage threshold 80% enforced in `vitest.config.ts`; Playwright covers US1–US7 | PASS |
+| I. Test-First | `tasks.md` orders a failing test before each implementation task; coverage threshold enforced in `vitest.config.ts` at 100% (above the constitution minimum of 80%); Playwright covers US1–US8 | PASS |
 | II. Componentization | `src/components/ui` (shadcn + FileUpload, Stepper, FormField), `src/components/kyc` (steps), hooks in `src/hooks`, rules in `src/lib/validation` | PASS |
 | III. Theme and Design System | Tokens from the KYC Verify design system, pasted into `globals.css`; next-themes provider; no literal colors | PASS |
 | IV. Accessibility | Labels + `aria-describedby` via `FormField`; focus to step heading; live region; 44 px targets; axe in E2E | PASS |

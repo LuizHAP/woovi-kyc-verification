@@ -19,16 +19,18 @@ export interface StepFooterProps {
 export function StepFooter({ formId, primaryLabel, onBack, busy = false, busyLabel, disabled = false, secondaryAction }: StepFooterProps) {
   const { t } = useTranslation();
   return (
-    <div className="flex flex-col gap-3 border-t pt-4 max-md:sticky max-md:bottom-0 max-md:z-10 max-md:-mx-4 max-md:-mb-5 max-md:rounded-b-lg max-md:bg-card max-md:px-4 max-md:pb-5 md:flex-row md:items-center md:justify-between">
-      <div className="order-last md:order-first">{secondaryAction}</div>
-      <div className="flex flex-col-reverse gap-3 md:flex-row">
+    // On phones the wrapper dissolves so the action bar is a direct child of the card and can stick
+    // to the bottom of the screen; the secondary actions follow the bar in normal flow.
+    <div className="max-md:contents md:flex md:items-center md:justify-between md:gap-3 md:border-t md:pt-4">
+      <div className="max-md:order-last">{secondaryAction}</div>
+      <div className="flex gap-3 max-md:sticky max-md:bottom-0 max-md:z-10 max-md:-mx-4 max-md:border-t max-md:bg-card max-md:px-4 max-md:py-3">
         {onBack && (
-          <Button type="button" variant="secondary" onClick={onBack} disabled={busy} className="w-full md:w-auto">
+          <Button type="button" variant="secondary" onClick={onBack} disabled={busy} className="h-auto min-h-12 shrink-0 md:min-h-11">
             <ArrowLeft aria-hidden="true" />
             {t("actions.back")}
           </Button>
         )}
-        <Button type="submit" form={formId} disabled={busy || disabled} aria-busy={busy || undefined} className="h-12 w-full md:h-11 md:w-auto">
+        <Button type="submit" form={formId} disabled={busy || disabled} aria-busy={busy || undefined} className="h-auto min-h-12 min-w-0 flex-1 py-2 text-center whitespace-normal md:min-h-11 md:flex-none">
           {busy ? <Spinner aria-hidden="true" /> : null}
           {busy && busyLabel ? busyLabel : primaryLabel}
           {!busy && <ArrowRight aria-hidden="true" />}

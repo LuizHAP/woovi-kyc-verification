@@ -65,9 +65,9 @@ export function ReviewStep() {
   if (!isComplete(data)) return null;
   const { personal, address, identity, selfie } = data;
 
-  async function onSubmit(event: FormEvent<HTMLFormElement>) {
+  const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (submitting || !isComplete(data)) return;
+    if (submitting) return;
     if (!accepted) {
       setShowTermsError(true);
       return;
@@ -79,7 +79,7 @@ export function ReviewStep() {
       if (error instanceof DOMException && error.name === "AbortError") return;
       dispatch({ type: "SUBMIT_FAILURE" });
     }
-  }
+  };
 
   const birthDate = new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "UTC" }).format(new Date(`${personal.birthDate}T00:00:00Z`));
   const termsError = showTermsError && !accepted;

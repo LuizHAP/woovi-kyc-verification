@@ -7,7 +7,11 @@ section 7 verbatim.
 
 ## 1. Sources
 
-| Artifact | Link | What it holds |
+The design was made in two private Claude artifacts before any code. They are kept here as the
+record of where the tokens came from; everything needed to build or review the UI is in this file,
+`src/app/globals.css` and Storybook.
+
+| Artifact | Link (private) | What it holds |
 |---|---|---|
 | Design system | https://claude.ai/artifact/43vqPmQV9naRjMv1rupaoh | Tokens (light and dark), type scale, spacing, radius, shadows, brand book, component guidelines and live previews (Button, Field, FileUpload, Stepper, Alert) |
 | Screen design | https://claude.ai/artifact/5KeXLyXi6BRSJRoxY8JEYN | 13 artboards: every step on desktop (1440px) and mobile (390px), upload states, one dark-mode screen, success screen. The design system is installed on this canvas (`designSystems` record, tokens copied to `project/ds/kycverify/tokens.json`) |
@@ -191,9 +195,13 @@ Checkboxes use 6px (`rounded-[6px]`), the shadcn default.
   document number, front + back uploads.
 - Footer (tablet/desktop): inside the card, `border-t pt-2`, "Clear step" ghost on the left, Back
   (secondary) and Continue (primary, arrow-right icon) on the right. Step 1 has no Back.
-- Footer (mobile): sticky to the viewport bottom, `bg-card border-t`, padding 12px 16px 20px,
-  Continue first (`h-12 w-full`), Back under it (`h-11 w-full secondary`). Main content gets
-  bottom padding so nothing hides behind it. "Clear step" moves inside the card as a ghost button.
+- Footer (mobile): one slim action bar sticky to the viewport bottom, `bg-card border-t`, padding
+  12px 16px, at most 80px tall. Back (`secondary`, natural width) and the primary button (fills the
+  rest) share one row, both at least 48px tall; a long primary label ("Save and return to review",
+  "Salvar e voltar à revisão") wraps to two lines instead of overflowing at 320px. "Clear step" and
+  "Start over" are not pinned: they follow the bar, centered, at the end of the card. Below 768px
+  the page has `scroll-padding-bottom: 6rem`, so a field that receives focus never ends up behind
+  the bar (WCAG 2.4.11).
 - Privacy line under the card: lock icon + "Your answers are saved on this device only." in
   `text-sm text-muted-foreground`, centered.
 
@@ -212,7 +220,7 @@ Checkboxes use 6px (`rounded-[6px]`), the shadcn default.
 
 | Action | Variant | Size |
 |---|---|---|
-| Continue, Submit verification, Take photo, Use this photo | `default` (primary) | `default` (44px); `lg` (48px) full width in the mobile sticky footer |
+| Continue, Submit verification, Take photo, Use this photo | `default` (primary) | `default` (44px); at least 48px tall in the mobile action bar, filling the row next to Back |
 | Back, Retake, Try again, Start a new verification | `secondary` | `default` |
 | Edit (review), Copy, Replace file | `outline` | `default` |
 | Clear step, Start over, Discard draft trigger | `ghost` | `default` |

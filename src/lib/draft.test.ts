@@ -48,6 +48,12 @@ describe("draft storage", () => {
     expect(readDraft()).toEqual(draft);
   });
 
+  it("reads nothing and leaves storage alone when no draft is saved", () => {
+    const removeItem = vi.spyOn(Storage.prototype, "removeItem");
+    expect(readDraft()).toBeNull();
+    expect(removeItem).not.toHaveBeenCalled();
+  });
+
   it("deletes a draft with another version", () => {
     localStorage.setItem(DRAFT_KEY, JSON.stringify({ version: 2, currentStep: 0, completedSteps: [], data: {} }));
     expect(readDraft()).toBeNull();
@@ -67,6 +73,15 @@ describe("draft storage", () => {
     localStorage.setItem(DRAFT_KEY, "{}");
     clearDraft();
     expect(localStorage.getItem(DRAFT_KEY)).toBeNull();
+  });
+
+  it("works without access to localStorage", () => {
+    vi.spyOn(window, "localStorage", "get").mockImplementation(() => {
+      throw new DOMException("denied", "SecurityError");
+    });
+    expect(readDraft()).toBeNull();
+    expect(() => writeDraft(toDraft({ currentStep: 0, completedSteps: [0], data: {}, pending: {} }))).not.toThrow();
+    expect(() => clearDraft()).not.toThrow();
   });
 
   it("swallows storage failures", () => {

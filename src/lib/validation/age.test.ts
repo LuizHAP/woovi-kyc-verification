@@ -12,6 +12,15 @@ describe("calculateAge", () => {
     expect(calculateAge("2008-12-02", today)).toBe(17);
   });
 
+  it("returns NaN for an invalid date", () => {
+    expect(calculateAge("2008-02-30", today)).toBeNaN();
+  });
+
+  it("keeps 29 February in leap years", () => {
+    expect(calculateAge("2008-02-29", new Date(2028, 1, 29))).toBe(20);
+    expect(calculateAge("1996-02-29", new Date(2000, 1, 29))).toBe(4);
+  });
+
   it("treats 29 February as 1 March in non-leap years", () => {
     expect(calculateAge("2008-02-29", new Date(2026, 1, 28))).toBe(17);
     expect(calculateAge("2008-02-29", new Date(2026, 2, 1))).toBe(18);

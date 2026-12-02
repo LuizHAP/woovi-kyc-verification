@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import type { ReactNode } from "react";
 import { AppHeader } from "@/components/layout/app-header";
+import { ServiceWorker } from "@/components/layout/service-worker";
 import { SkipLink } from "@/components/layout/skip-link";
 import { Providers } from "./providers";
 import "./globals.css";
@@ -12,6 +13,8 @@ const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"]
 export const metadata: Metadata = {
   title: "KYC Verify",
   description: "Verify your identity in five short steps.",
+  applicationName: "KYC Verify",
+  appleWebApp: { capable: true, title: "KYC Verify", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {
@@ -30,6 +33,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <AppHeader />
           {children}
         </Providers>
+        <ServiceWorker />
       </body>
     </html>
   );

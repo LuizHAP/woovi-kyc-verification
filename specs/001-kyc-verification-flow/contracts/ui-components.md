@@ -103,3 +103,13 @@ Searchable single select (Popover + Command) used for the country list; filterin
 | `useReportPending` (components/kyc) | `(step, subscribe, pick)` | reports a step's typed text through `UPDATE_PENDING` |
 | `useStepFocus` | `(stepKey, targetId)` | focuses `#targetId` when `stepKey` changes (not on first render) |
 | `useTranslation` | `()` | `{ t, locale, setLocale }` |
+| `useServiceWorker` | `(url: string, enabled: boolean)` | registers `url` at scope `/` when enabled and supported; a failed registration is ignored |
+
+## Live documentation (Storybook)
+
+Every component above that the flow uses has colocated stories (`button.stories.tsx` next to
+`button.tsx`) with an auto-generated Docs page and props table: run `npm run storybook`, or open
+the deployed build linked from the README. KYC parts render inside a `KycFlowProvider` decorator
+(`src/test/story-flow.tsx`) with fixture data, so each step can be seen empty, filled and in its
+error or busy states. The toolbar switches theme and language. `src/stories.test.tsx` renders every
+story in Vitest and runs axe-core on it, so a broken or inaccessible story fails `npm test`.

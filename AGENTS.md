@@ -64,8 +64,14 @@ in `eslint.config.mjs`; `import/no-cycle` forbids cycles.
   matching translation to `pt-br.ts` (the type makes a missing key a compile error).
 - Validation messages are i18n keys (`errors.*`) produced by the Zod schemas in
   `src/lib/validation`.
+- Every UI component the flow uses and every KYC step has colocated stories
+  (`foo.stories.tsx`). KYC stories wrap the component with `withFlow()` from
+  `src/test/story-flow.tsx`. `src/stories.test.tsx` renders all stories with axe, and its
+  `REQUIRED` list names the files that must have stories.
+- `public/sw.js` is plain JavaScript run by the browser, outside the bundler. Bump its `CACHE`
+  version when its caching rules change; it is tested in `src/test/service-worker.test.ts`.
 
 ## Commands
 
 `npm run lint` · `npm run typecheck` · `npm test` · `npm run test:coverage` · `npm run build` ·
-`npm run test:e2e`
+`npm run test:e2e` · `npm run storybook` · `npm run build-storybook`

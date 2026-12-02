@@ -234,6 +234,39 @@ on this phase.
 
 ---
 
+## Phase 11: User Story 8 - Installable app and offline reopen (P3)
+
+**Independent Test**: quickstart Q16.
+
+### Tests
+
+- [x] T086 [P] [US8] src/app/manifest.test.ts — name, short name, start URL `/`, standalone display, token colors, 192/512 icons with a maskable one
+- [x] T087 [P] [US8] src/hooks/use-service-worker.test.ts — registers `/sw.js` only when enabled and supported, never throws when registration fails
+- [x] T088 [P] [US8] src/test/service-worker.test.ts — `public/sw.js` handlers: network-first navigation with cache fallback, cache-first `/_next/static`, ignores non-GET and cross-origin requests, deletes old caches on activate
+
+### Implementation
+
+- [x] T089 [US8] public/icons/ (192, 512, maskable 512) and src/app/apple-icon.png generated from the app mark; src/app/manifest.ts
+- [x] T090 [US8] public/sw.js, src/hooks/use-service-worker.ts, src/components/layout/service-worker.tsx in layout.tsx; `sw.js` headers in next.config.ts
+- [x] T091 [US8] e2e/pwa.spec.ts — manifest linked and valid, icons served, worker active, reload offline shows step 1 (Chromium)
+
+---
+
+## Phase 12: Component documentation (Storybook)
+
+### Tests
+
+- [x] T092 src/stories.test.tsx — loads every `*.stories.tsx`, renders each story, runs axe-core; fails when a required component has no stories
+
+### Implementation
+
+- [x] T093 .storybook/main.ts and preview.tsx: nextjs-vite framework, Tailwind Vite plugin, globals.css, theme and locale toolbar, autodocs; `storybook` and `build-storybook` scripts; ESLint boundaries for stories
+- [x] T094 [P] Stories for UI components: Button, Input, FormField, FileUpload, Stepper, Combobox, ConfirmDialog, Alert, Checkbox, RadioGroup, ObjectUrlImage
+- [x] T095 [P] Stories for KYC parts: each step inside a flow decorator, SuccessScreen, DraftBanner, FlowActions
+- [x] T096 Deploy the static Storybook to Vercel; link it from README.md; record gates in checklists/validation.md
+
+---
+
 ## Dependencies & Execution Order
 
 - Setup (T001–T007) → Foundational (T008–T019) → stories.

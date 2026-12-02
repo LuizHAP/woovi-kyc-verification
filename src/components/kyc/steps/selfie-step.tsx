@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Camera, CircleCheck, Info, RefreshCw, TriangleAlert } from "lucide-react";
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -10,10 +10,12 @@ import { FileUpload } from "@/components/ui/file-upload";
 import { ObjectUrlImage } from "@/components/ui/object-url-image";
 import { Spinner } from "@/components/ui/spinner";
 import { useCamera } from "@/hooks/use-camera";
+import { useLiveness } from "@/hooks/use-liveness";
 import { useTranslation } from "@/i18n/use-translation";
 import { IMAGE_KINDS, type AttachedFile } from "@/lib/validation/file";
 import { selfieSchema, type SelfieInput, type SelfieValues } from "@/lib/validation/selfie";
 import { KycStep } from "../kyc-step";
+import { LivenessGuide } from "../liveness-guide";
 import { useMultiStepForm } from "../use-multi-step-form";
 
 const TIPS = ["face", "light", "accessories", "look"] as const;
@@ -27,9 +29,10 @@ export function SelfieStep() {
   const { t } = useTranslation();
   const { state, completeStep } = useMultiStepForm();
   const camera = useCamera();
-  const { status: cameraStatus, attachVideo } = camera;
+  const { status: cameraStatus, attachVideo, stop: stopCamera } = camera;
   const [captured, setCaptured] = useState<File | null>(null);
   const [showUpload, setShowUpload] = useState(false);
+  const [video, setVideo] = useState<HTMLVideoElement | null>(null);
   const {
     control,
     handleSubmit,
@@ -41,7 +44,25 @@ export function SelfieStep() {
   });
   const selfie = useWatch({ control, name: "selfie" });
   const cameraProblem = CAMERA_PROBLEMS.find((problem) => problem === cameraStatus);
-  const cameraOn = cameraStatus === "live" || cameraStatus === "starting";
+  const liveness = useLiveness({
+    video,
+    active: cameraStatus === "live" && !captured && !selfie,
+    onPassed: () => void captureFrame(),
+  });
+  const trackingUnavailable = liveness.status === "unavailable";
+  const cameraOn = (cameraStatus === "live" || cameraStatus === "starting") && !trackingUnavailable;
+
+  useEffect(() => {
+    if (trackingUnavailable) stopCamera();
+  }, [trackingUnavailable, stopCamera]);
+
+  const attachPreview = useCallback(
+    (element: HTMLVideoElement | null) => {
+      attachVideo(element);
+      setVideo(element);
+    },
+    [attachVideo],
+  );
 
   async function captureFrame() {
     const file = await camera.capture();
@@ -96,11 +117,8 @@ export function SelfieStep() {
           ) : cameraOn ? (
             <div className="flex flex-col gap-3">
               <div className="relative aspect-[9/10] w-full overflow-hidden rounded-xl bg-neutral-900">
-                <video ref={attachVideo} aria-label={t("selfie.liveLabel")} autoPlay muted playsInline className="size-full -scale-x-100 object-cover" />
-                <div aria-hidden="true" className="pointer-events-none absolute inset-0 flex items-center justify-center">
-                  <div className="h-[62%] w-[53%] rounded-[50%] border-2 border-dashed border-white/80 shadow-[0_0_0_9999px_rgba(0,0,0,0.35)]" />
-                </div>
-                <p className="absolute inset-x-0 bottom-3 text-center text-xs font-medium text-white">{t("selfie.frameHint")}</p>
+                <video ref={attachPreview} aria-label={t("selfie.liveLabel")} autoPlay muted playsInline className="size-full -scale-x-100 object-cover" />
+                {cameraStatus === "live" && <LivenessGuide status={liveness.status} state={liveness.state} reading={liveness.reading} />}
                 {cameraStatus === "starting" && (
                   <div className="absolute inset-0 flex items-center justify-center gap-2 text-sm text-white">
                     <Spinner aria-hidden="true" />
@@ -108,13 +126,22 @@ export function SelfieStep() {
                   </div>
                 )}
               </div>
-              <Button type="button" onClick={() => void captureFrame()} disabled={cameraStatus !== "live"}>
-                <Camera aria-hidden="true" />
-                {t("selfie.capture")}
-              </Button>
+              {liveness.state?.phase === "failed" && (
+                <Button type="button" onClick={liveness.restart}>
+                  <RefreshCw aria-hidden="true" />
+                  {t("liveness.tryAgain")}
+                </Button>
+              )}
             </div>
-          ) : showUpload || cameraProblem ? (
+          ) : showUpload || cameraProblem || trackingUnavailable ? (
             <div className="flex flex-col gap-3">
+              {trackingUnavailable && (
+                <Alert variant="warning">
+                  <TriangleAlert aria-hidden="true" />
+                  <AlertTitle>{t("liveness.unavailable.title")}</AlertTitle>
+                  <AlertDescription>{t("liveness.unavailable.body")}</AlertDescription>
+                </Alert>
+              )}
               {cameraProblem && (
                 <Alert variant="warning">
                   <TriangleAlert aria-hidden="true" />
@@ -134,7 +161,7 @@ export function SelfieStep() {
                   setValue("source", "upload");
                 }}
               />
-              {cameraProblem !== "unavailable" && (
+              {cameraProblem !== "unavailable" && !trackingUnavailable && (
                 <Button type="button" variant="secondary" onClick={() => void camera.start()}>
                   <Camera aria-hidden="true" />
                   {t("selfie.enableCamera")}
@@ -157,7 +184,7 @@ export function SelfieStep() {
               </Button>
             </div>
           )}
-          {error && !(showUpload || cameraProblem) && <p className="text-sm font-medium text-destructive">{error}</p>}
+          {error && !(showUpload || cameraProblem || trackingUnavailable) && <p className="text-sm font-medium text-destructive">{error}</p>}
         </div>
 
         <div className="flex flex-col gap-4">

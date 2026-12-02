@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page } from "@playwright/test";
 
@@ -64,11 +66,26 @@ export async function fillIdentity(page: Page) {
   await expect(page.getByText("back.png")).toBeVisible();
 }
 
+const VISION_MODULE = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3/vision_bundle.mjs";
+const FAKE_VISION = readFileSync(resolve(__dirname, "fixtures/fake-vision.mjs"), "utf8");
+
+export async function fakeFaceTracker(page: Page, script: "cooperative" | "still" | "offline") {
+  await page.route(VISION_MODULE, (route) =>
+    script === "offline"
+      ? route.abort("internetdisconnected")
+      : route.fulfill({
+          contentType: "text/javascript",
+          headers: { "access-control-allow-origin": "*" },
+          body: FAKE_VISION.replaceAll("__SCRIPT__", script),
+        }),
+  );
+}
+
 export async function takeSelfie(page: Page, mode: "camera" | "upload") {
   if (mode === "camera") {
+    await fakeFaceTracker(page, "cooperative");
     await page.getByRole("button", { name: "Enable camera" }).click();
-    await page.getByRole("button", { name: "Capture" }).click();
-    await page.getByRole("button", { name: "Use this photo" }).click();
+    await page.getByRole("button", { name: "Use this photo" }).click({ timeout: 30_000 });
   } else {
     await page.getByRole("button", { name: "Upload a photo" }).click();
     await page.locator("input#selfie-upload").setInputFiles(fakeFile("jpeg", "selfie.jpg"));

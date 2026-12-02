@@ -33,6 +33,7 @@ const REQUIRED = [
   "components/kyc/success-screen",
   "components/kyc/draft-banner",
   "components/kyc/flow-actions",
+  "components/kyc/liveness-guide",
 ];
 
 // jsdom cannot compute colors or layout; contrast is checked by the Playwright axe scans of the app.

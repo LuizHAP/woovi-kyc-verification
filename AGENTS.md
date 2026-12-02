@@ -68,6 +68,9 @@ in `eslint.config.mjs`; `import/no-cycle` forbids cycles.
   (`foo.stories.tsx`). KYC stories wrap the component with `withFlow()` from
   `src/test/story-flow.tsx`. `src/stories.test.tsx` renders all stories with axe, and its
   `REQUIRED` list names the files that must have stories.
+- Third-party code loaded at runtime (the MediaPipe bundle in `src/services/face-tracker.ts`) uses
+  a pinned URL. Unit tests load a fixture module through the URL parameter; E2E routes the URL to a
+  stub in `e2e/fixtures/` (`fakeFaceTracker()` in `e2e/helpers.ts`).
 - `public/sw.js` is plain JavaScript run by the browser, outside the bundler. Bump its `CACHE`
   version when its caching rules change; it is tested in `src/test/service-worker.test.ts`.
 

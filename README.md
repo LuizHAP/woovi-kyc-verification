@@ -54,6 +54,10 @@ defined in [`specs/001-kyc-verification-flow/`](specs/001-kyc-verification-flow/
 - [tasks.md](specs/001-kyc-verification-flow/tasks.md): the ordered task list, test task before each implementation task
 - [checklists/validation.md](specs/001-kyc-verification-flow/checklists/validation.md): gate results and evidence for every quickstart scenario
 
+The live selfie check was added afterwards as a second feature with the same workflow, in
+[`specs/002-liveness-challenge/`](specs/002-liveness-challenge/) (spec, plan, research, contract,
+tasks and [validation](specs/002-liveness-challenge/checklists/validation.md)).
+
 The project constitution is [`.specify/memory/constitution.md`](.specify/memory/constitution.md).
 
 **Test first.** Every behavior started as a failing test (red, green, refactor). Tests query the
@@ -95,6 +99,14 @@ every edited file, so a wrong import is caught while the code is written.
 - **Files never leave memory.** The draft in `localStorage` holds text only; the submission
   payload holds file name, size and type. File types are checked by their first bytes, not by
   extension.
+- **Live selfie check:** with the camera on, the person follows three random prompts (blink, turn
+  left or right, smile, open the mouth) drawn on the video: a face oval that turns green, a 3-2-1
+  countdown, a head-turn meter, progress dots and an 8-second bar per prompt. The selfie is taken
+  automatically once all three are done. A photo or a screen held up to the camera cannot respond
+  and times out, and a second face fails the check. Face tracking runs in the browser (MediaPipe
+  Face Landmarker), so no frame leaves the device. The rules are a pure state machine in
+  `src/lib/liveness.ts`, tested frame by frame. If the tracker cannot load, the camera turns off and
+  the upload field takes over (specs/002, research L1–L7).
 - **Installable and offline:** a web app manifest with app icons, and a small hand-written service
   worker (`public/sw.js`, production builds only). Pages come from the network first with the
   cached copy as fallback, so a new deploy shows up right away and the flow still opens offline.
@@ -122,14 +134,15 @@ every edited file, so a wrong import is caught while the code is written.
 | Vitest + Testing Library | Unit and component tests |
 | Playwright + axe-core | End-to-end tests with an accessibility scan on every step |
 | Storybook 11 (`nextjs-vite`) | Component documentation; the Vite framework shares plugins and aliases with Vitest |
+| MediaPipe Face Landmarker (Tasks Vision 1.2.3) | Face landmarks and expressions for the live selfie check. Loaded at runtime from a pinned CDN URL, so its ~10 MB only downloads once the camera is on; not an npm dependency |
 
 ## Results
 
 | Gate | Result |
 |------|--------|
 | Lint, typecheck | no errors; one jsx-a11y warning, explained in the [validation checklist](specs/001-kyc-verification-flow/checklists/validation.md) |
-| Unit and component tests | 388 passing (including all 64 stories with axe), 100% statement, branch, function and line coverage, enforced |
-| E2E (Chromium desktop, WebKit mobile) | 31 passing, axe clean on every step, no console errors, offline reload works ([details](specs/001-kyc-verification-flow/checklists/validation.md)) |
+| Unit and component tests | 464 passing (including all 72 stories with axe), 100% statement, branch, function and line coverage, enforced |
+| E2E (Chromium desktop, WebKit mobile) | 33 passing, axe clean on every step, no console errors, offline reload works ([details](specs/001-kyc-verification-flow/checklists/validation.md), [live check](specs/002-liveness-challenge/checklists/validation.md)) |
 | Lighthouse (production URL) | Accessibility 100, Best Practices 100, SEO 100 (mobile and desktop) |
 
 ## Challenges
@@ -147,13 +160,21 @@ every edited file, so a wrong import is caught while the code is written.
 - **Testing the service worker.** The worker is plain browser JavaScript outside the bundler, so
   its tests load `public/sw.js` into a fake worker scope with an in-memory cache. Offline reload
   is proven end to end in Chromium; the test fails if the page fallback is removed.
+- **Testing the live check without a face.** End-to-end tests replace the MediaPipe bundle with a
+  small stub that plays a scripted face (a person following the prompts, or a still photo), so the
+  real flow runs in Chromium with a fake camera. The real model was also run on the production
+  build with a still video of a face: it found the face, then failed the check as a photo should.
+  The camera preview crops the video to fit, so face positions are mapped to the visible part of
+  the frame before the oval check.
 
 ## What I would do next
 
 - A real backend contract (upload URLs, verification status polling) behind the same service
   interfaces.
-- Face detection in the selfie step (for example with the Shape Detection API where available)
-  to check framing before capture.
+- Server-side checks the browser cannot be trusted with: match the selfie against the document
+  photo, and verify the live check on the server (signed challenge, recorded frames) so it cannot
+  be skipped by editing the page.
+- Document checks on capture: read the MRZ of the ID and flag glare, blur and screens.
 - Visual regression snapshots of each step in both themes.
 - Image compression before upload for large phone photos.
 

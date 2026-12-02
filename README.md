@@ -5,6 +5,8 @@ A five-step identity verification flow (KYC) built for the Woovi frontend challe
 personal information, address with proof, identity document, live selfie, and review and submit.
 Everything runs in the browser; the backend calls are simulated.
 
+**Live demo:** https://woovi-kyc-verification.vercel.app
+
 ## Running it
 
 Requirements: Node.js 22 or newer, npm 10 or newer.

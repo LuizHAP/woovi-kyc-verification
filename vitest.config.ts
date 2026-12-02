@@ -16,7 +16,7 @@ export default defineConfig({
     coverage: {
       provider: "v8",
       include: ["src/lib/**", "src/hooks/**", "src/components/kyc/**", "src/services/**", "src/i18n/**"],
-      exclude: ["**/*.test.{ts,tsx}", "src/i18n/dictionaries/**"],
+      exclude: ["**/*.test.{ts,tsx}", "**/*.stories.tsx", "src/i18n/dictionaries/**"],
       thresholds: { lines: 80, functions: 80, branches: 80, statements: 80 },
     },
   },

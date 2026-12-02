@@ -12,12 +12,12 @@ export default defineConfig([
   ...nextVitals,
   ...nextTs,
   {
-    files: ["src/**/*.{ts,tsx}"],
+    files: ["src/**/*.{ts,tsx}", ".storybook/**/*.{ts,tsx}"],
     plugins: { boundaries, "check-file": checkFile },
     settings: {
       ...strict.settings,
       "import/resolver": { typescript: { alwaysTryTypes: true, project: "./tsconfig.json" } },
-      "boundaries/include": ["src/**/*"],
+      "boundaries/include": ["src/**/*", ".storybook/**/*"],
       "boundaries/legacy-templates": false,
       "boundaries/elements": [
         { type: "app", pattern: "src/app", partialMatch: false },
@@ -32,7 +32,11 @@ export default defineConfig([
         { type: "test-support", pattern: "src/test", partialMatch: false },
         { type: "next-root", pattern: "src", partialMatch: false },
       ],
-      "boundaries/files": [{ pattern: "src/**/*.test.{ts,tsx}", category: "test" }],
+      "boundaries/files": [
+        { pattern: "src/**/*.test.{ts,tsx}", category: "test" },
+        { pattern: "src/**/*.stories.tsx", category: "story" },
+        { pattern: ".storybook/**", category: "storybook" },
+      ],
     },
     rules: {
       ...strict.rules,
@@ -59,7 +63,9 @@ export default defineConfig([
               disallow: { to: [{ element: { type: "test-support" } }, { file: { categories: "test" } }] },
               message: "Production code must not import test files or src/test",
             },
-            { from: { file: { categories: "test" } }, allow: anything },
+            { from: { file: { categories: ["test", "story"] } }, allow: anything },
+            { from: { file: { categories: "storybook" } }, allow: anything },
+            { from: { file: { categories: "test" } }, allow: { to: { file: { categories: "storybook" } } } },
           ],
         },
       ],
@@ -70,5 +76,5 @@ export default defineConfig([
       "check-file/folder-naming-convention": ["error", { "src/!(app)/**/": "KEBAB_CASE" }],
     },
   },
-  globalIgnores([".next/**", "out/**", "build/**", "next-env.d.ts", "coverage/**", "playwright-report/**", "test-results/**", ".specify/**"]),
+  globalIgnores([".next/**", "out/**", "build/**", "next-env.d.ts", "coverage/**", "playwright-report/**", "test-results/**", ".specify/**", "storybook-static/**"]),
 ]);

@@ -48,3 +48,7 @@ next-env.d.ts
 
 # local agent settings
 .claude/settings.local.json
+
+# storybook
+/storybook-static/
+*storybook.log

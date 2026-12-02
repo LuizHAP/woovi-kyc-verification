@@ -89,6 +89,11 @@ Searchable single select (Popover + Command) used for the country list; filterin
 | `onConfirm` | `() => void` | required | |
 | `disabled` | boolean | `false` | disables the trigger |
 
+## LivenessGuide
+
+Added by 002 (guided liveness challenge): the overlay drawn on the selfie camera. Props `{ status, state, reading }`; contract in
+[002 contracts/liveness.md](../../002-liveness-challenge/contracts/liveness.md).
+
 ## Hooks
 
 | Hook | Signature | Returns |
@@ -98,6 +103,7 @@ Searchable single select (Popover + Command) used for the country list; filterin
 | `useEmailAvailability` | `(email: string)` | `{ status: "idle" \| "checking" \| "available" \| "taken" \| "error", waitForResult }` |
 | `useFileUpload` | `({ accept, maxSizeBytes, onChange })` | `{ isDragging, error, inputRef, open, handleFiles, dropzoneProps }` |
 | `useCamera` | `()` | `{ status: "idle" \| "starting" \| "live" \| "denied" \| "unavailable" \| "busy", attachVideo, start, stop, capture }` (`attachVideo` is a callback ref; the name avoids the React Compiler treating the whole object as a ref) |
+| `useLiveness` | `({ video, active, onPassed, random? })` | `{ status: "idle" \| "loading" \| "ready" \| "unavailable", state, reading, restart }`; added by 002, see [its contract](../../002-liveness-challenge/contracts/liveness.md) |
 | `useSubmitVerification` | `()` | `(data) => Promise<VerificationReceipt>`; aborts the pending call on unmount |
 | `useDraftPersistence` (components/kyc) | `()` | restores on mount, saves 300 ms after changes, deletes after submission |
 | `useReportPending` (components/kyc) | `(step, subscribe, pick)` | reports a step's typed text through `UPDATE_PENDING` |

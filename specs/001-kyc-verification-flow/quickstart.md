@@ -55,6 +55,8 @@ npm run test:e2e       # Playwright: desktop Chromium + mobile WebKit (390 px)
 | Q13 | Responsive (FR-084) | DevTools at 320, 768, 1024, 1440, 1920 px | No horizontal scroll, compact stepper < 768 px |
 | Q14 | Keyboard only (SC-003) | Complete the flow with Tab/Shift+Tab/Enter/Space/Arrows | Every control reachable, focus visible |
 | Q15 | Lighthouse (SC-004) | `npm run build && npm start`, Lighthouse a11y on `/` | ≥ 90 |
+| Q16 | Install and offline (US8) | Production build in Chrome: open `/`, check the install icon in the address bar; DevTools → Application → Service workers shows `sw.js` activated; Network → Offline, reload | Install offered as "KYC Verify" with the shield icon; step 1 and the draft appear offline |
+| Q17 | Component docs (FR-092..094) | `npm run storybook`; open each story; switch Theme and Language in the toolbar; open the Accessibility panel | Every component and step listed with a Docs page and props table; theme and language switch live; no a11y violations |
 
 References: rules in [data-model.md](./data-model.md), services in
 [contracts/services.md](./contracts/services.md), draft in

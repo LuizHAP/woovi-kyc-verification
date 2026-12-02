@@ -196,6 +196,36 @@ Portuguese. Both choices are remembered on the next visit.
 3. **Given** English, **When** the person picks "Português", **Then** labels, instructions and
    validation messages already on screen switch to Portuguese.
 
+### User Story 8 - Install the app and reopen it offline (Priority: P3)
+
+The person installs KYC Verify on the phone or desktop home screen and opens it like an app, in
+its own window. After the first visit, the flow still opens when the connection drops, and the
+draft typed so far comes back.
+
+**Why this priority**: a challenge bonus ("Progressive Web App: make it installable"); it does not
+affect completing KYC.
+
+**Independent Test**: open the production build once, check the browser's install option, then
+go offline and reload.
+
+**Acceptance Scenarios**:
+
+1. **Given** a browser that supports installing web apps, **When** the person opens the flow,
+   **Then** the browser offers to install "KYC Verify" with the app icon, and the installed app
+   opens in a standalone window.
+2. **Given** the flow was opened once with a connection, **When** the connection drops and the
+   person reloads, **Then** step 1 (or the restored draft step) appears instead of the browser's
+   offline page.
+3. **Given** a new version is deployed, **When** the person opens the app with a connection,
+   **Then** the new version is served (pages are fetched from the network first).
+
+### Component documentation (developer-facing)
+
+Reviewers and developers browse every reusable component and every step in isolation, in both
+themes and both languages, with its props documented and its main states shown. This covers the
+"Storybook for component documentation" nice-to-have and the "Component API documentation"
+deliverable.
+
 ### Edge Cases
 
 - Date of birth in the future or before 1900: rejected with "Enter a valid date of birth".
@@ -320,6 +350,29 @@ Portuguese. Both choices are remembered on the next visit.
 - **FR-087**: Every field MUST have a visible label and, when the format is not obvious, an example
   or help text.
 
+**Installable app and offline use**
+
+- **FR-088**: The app MUST publish a web app manifest with the name "KYC Verify", a short name, a
+  description, start URL `/`, standalone display, theme and background colors taken from the
+  design tokens, and 192 px and 512 px PNG icons, one of them maskable.
+- **FR-089**: The app MUST provide a 180 px Apple touch icon for the iOS home screen.
+- **FR-090**: In production builds only, the app MUST register a service worker that keeps the
+  flow available offline after the first visit: page requests go to the network first and fall
+  back to the cached copy; hashed static assets are served from the cache first; caches from older
+  versions are deleted when a new worker activates.
+- **FR-091**: The service worker MUST cache only same-origin GET requests. Typed data, files and
+  the selfie are never written to the cache.
+
+**Component documentation**
+
+- **FR-092**: Every generic component in `src/components/ui` that the flow uses, and every KYC
+  step, MUST have Storybook stories that show its main states (for example default, error,
+  disabled, loading) and an auto-generated props table.
+- **FR-093**: Storybook MUST offer toolbar switches for light/dark theme and English/Portuguese,
+  and use the same design tokens and fonts as the app.
+- **FR-094**: Every story MUST render without errors and without accessibility violations, checked
+  by the automated test suite.
+
 ### Key Entities
 
 - **KYC verification**: the whole submission; groups personal info, address, identity, selfie,
@@ -349,6 +402,10 @@ Portuguese. Both choices are remembered on the next visit.
 - **SC-007**: At least 80% of the rules, hooks and KYC components code is exercised by automated
   tests, and the main flow has an end-to-end test.
 - **SC-008**: The browser console logs no errors or warnings during the whole flow.
+- **SC-009**: The production URL meets Chrome's installability criteria (valid manifest, icons,
+  standalone display) and, after one visit, step 1 appears when reloaded offline.
+- **SC-010**: 100% of the stories render in the automated test suite with zero accessibility
+  violations.
 
 ## Assumptions
 

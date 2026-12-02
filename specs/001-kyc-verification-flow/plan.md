@@ -24,13 +24,14 @@ TypeScript 6.0.2 API kept as `typescript` for tooling (see research R2); Node.js
 
 **Primary Dependencies**: Next.js 16.4.6 (App Router, Turbopack), React 19.3, Tailwind CSS 4.3,
 shadcn/ui (CLI 4.23, Radix primitives, lucide-react icons), React Hook Form 7.92 + Zod 4.6 +
-@hookform/resolvers 7, next-themes, libphonenumber-js.
+@hookform/resolvers 7, next-themes, libphonenumber-js. Storybook 11.0 (`@storybook/nextjs-vite`,
+addon-docs, addon-a11y) for component documentation (research R20).
 
 **Storage**: Browser `localStorage` for the draft, theme and locale. No server storage.
 
 **Testing**: Vitest 5.1 + React Testing Library 16 + user-event 14 + jest-dom (jsdom 31);
 @vitest/coverage-v8 for coverage; Playwright 1.65 + @axe-core/playwright for end-to-end and
-accessibility checks.
+accessibility checks; axe-core in Vitest for every Storybook story.
 
 **Target Platform**: Evergreen browsers (Chrome, Safari, Firefox, Edge; iOS Safari and Android
 Chrome for the camera), deployed as a static-capable Next.js app on Vercel.
@@ -93,6 +94,8 @@ src/
 │   ├── page.tsx              # renders <KycFlow />
 │   ├── error.tsx             # route error boundary (FR-086)
 │   ├── globals.css           # Tailwind + design tokens
+│   ├── manifest.ts           # web app manifest (FR-088)
+│   ├── apple-icon.png        # 180 px home screen icon (FR-089)
 │   └── providers.tsx         # ThemeProvider + I18nProvider (client)
 ├── components/
 │   ├── ui/                   # shadcn primitives + FileUpload, Stepper, FormField, Combobox,
@@ -103,7 +106,8 @@ src/
 │   │   │                     # use-draft-persistence, use-report-pending
 │   │   ├── steps/            # one file per step: personal-info, address, identity, selfie, review
 │   │   └── fields/           # country-field, phone-field (shared by steps)
-│   └── layout/               # AppHeader, ThemeToggle, LanguageSwitcher, SkipLink
+│   └── layout/               # AppHeader, ThemeToggle, LanguageSwitcher, SkipLink,
+│                             # ServiceWorker (registers public/sw.js in production)
 ├── hooks/                    # generic: use-debounced-value, use-email-availability,
 │                             # use-file-upload, use-camera, use-step-focus, use-is-client,
 │                             # use-submit-verification
@@ -119,6 +123,10 @@ src/
 └── test/                     # setup.ts, test utils (renderWithProviders), fixtures
 
 e2e/                          # Playwright specs
+public/sw.js                  # service worker (FR-090, FR-091)
+public/icons/                 # manifest icons 192/512, maskable
+.storybook/                   # Storybook main and preview (theme and locale toolbar)
+src/**/*.stories.tsx          # stories colocated with their component
 ```
 
 **Structure Decision**: a single Next.js project at the repository root. Hooks that read the

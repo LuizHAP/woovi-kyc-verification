@@ -165,3 +165,39 @@ All versions were resolved from the npm registry on 2026-12-01.
 - **Rationale**: Principle I; the camera and real layout need a browser, the rules do not.
 - **Test-run hygiene**: test commands run under a process group so a timeout kills Vitest
   workers too.
+
+## R19. Installable app (PWA)
+
+- **Decision**: Next.js metadata routes for the manifest (`src/app/manifest.ts`) and the Apple
+  touch icon (`src/app/apple-icon.png`), static PNG icons in `public/icons/` generated once from
+  the app's SVG mark, and a hand-written service worker in `public/sw.js` registered by a small
+  client component only in production builds. Pages are network-first with a cache fallback;
+  `/_next/static/*` (content-hashed) is cache-first; the cache name carries a version so a new
+  worker deletes old caches on activate. `sw.js` is served with `Cache-Control: no-cache` and a
+  `Content-Security-Policy` of `default-src 'self'` (Next.js PWA guide).
+- **Rationale**: FR-088 to FR-091. The app has one route and no backend, so after one visit the
+  whole flow works offline with about 40 lines of worker code. Chrome no longer requires a
+  service worker to install, but offline reload is what makes the installed app useful.
+- **Alternatives considered**: Serwist (the option the Next.js guide links for offline caching):
+  precaching of the full build manifest and a build plugin, more than one route needs.
+  next-pwa: unmaintained and webpack-only, while the project builds with Turbopack. Registering
+  the worker in development: it would serve stale chunks during hot reload.
+
+## R20. Component documentation (Storybook)
+
+- **Decision**: Storybook 11.0 with the `@storybook/nextjs-vite` framework, `addon-docs`
+  (autodocs props tables) and `addon-a11y` (axe panel). Tailwind is applied through
+  `@tailwindcss/vite` and `src/app/globals.css` is imported in the preview, so stories use the
+  same tokens. Toolbar globals switch the `dark` class and the locale. Stories are colocated
+  (`button.stories.tsx` next to `button.tsx`). A Vitest test loads every story with
+  `composeStories`, renders it and runs axe-core on it (FR-094), so a broken or inaccessible story
+  fails `npm test`. The static build is deployed as its own Vercel project.
+- **Rationale**: FR-092 to FR-094 and the "Component API documentation" deliverable. The Vite
+  framework matches the Vitest setup (same plugins, aliases) and starts faster than the webpack
+  framework. Running stories in the existing jsdom suite reuses the current test runner instead
+  of adding a browser-mode runner.
+- **Alternatives considered**: `@storybook/nextjs` (webpack): slower, and the app itself builds
+  with Turbopack. `@storybook/addon-vitest` in browser mode: real browser rendering, but a second
+  Vitest project with Playwright browsers for checks that jsdom already covers (color contrast
+  is covered by the Playwright axe scans of the real app). Ladle: lighter, but no autodocs props
+  tables.
